@@ -182,25 +182,21 @@ function buildWhatsAppUrl(phone, message){
   return phone ? `https://wa.me/${phone}?text=${q}` : `https://wa.me/?text=${q}`;
 }
 
-async function renderReceiptImage(d){
+function renderReceiptImage(d){
   const canvas=document.createElement('canvas');
   canvas.width=1080;
   canvas.height=1350;
   const ctx=canvas.getContext('2d');
 
-  // Background
   ctx.fillStyle='#eff6ff';
   ctx.fillRect(0,0,canvas.width,canvas.height);
 
-  // Card
   ctx.fillStyle='#ffffff';
   ctx.fillRect(54,54,972,1242);
 
-  // Top Blue Banner
   ctx.fillStyle='#2563eb';
   ctx.fillRect(54,54,972,220);
 
-  // Brand Title
   ctx.fillStyle='#ffffff';
   ctx.textAlign='center';
   ctx.font='bold 52px Rubik, sans-serif';
@@ -210,7 +206,6 @@ async function renderReceiptImage(d){
   ctx.font='600 24px Rubik, sans-serif';
   ctx.fillText('DN CAMPUS • OFFICIAL DONATION RECEIPT',540,188);
 
-  // Smile arc on banner
   ctx.strokeStyle='#38bdf8';
   ctx.lineWidth=10;
   ctx.lineCap='round';
@@ -218,7 +213,6 @@ async function renderReceiptImage(d){
   ctx.arc(540,195,90,0.22*Math.PI,0.78*Math.PI);
   ctx.stroke();
 
-  // Receipt No & Date
   ctx.textAlign='left';
   ctx.fillStyle='#475569';
   ctx.font='600 24px Rubik, sans-serif';
@@ -226,7 +220,6 @@ async function renderReceiptImage(d){
   ctx.textAlign='right';
   ctx.fillText(`Date: ${d.date}`,975,345);
 
-  // Divider
   ctx.strokeStyle='#e2e8f0';
   ctx.lineWidth=3;
   ctx.beginPath();
@@ -234,7 +227,6 @@ async function renderReceiptImage(d){
   ctx.lineTo(975,380);
   ctx.stroke();
 
-  // Details
   const rows=[
     ['Received From', d.donorName],
     ['Place', d.place],
@@ -254,7 +246,6 @@ async function renderReceiptImage(d){
     y+=115;
   });
 
-  // Amount Box
   ctx.fillStyle='#eff6ff';
   ctx.fillRect(105,910,870,155);
   ctx.strokeStyle='#2563eb';
@@ -269,7 +260,6 @@ async function renderReceiptImage(d){
   ctx.font='700 58px Rubik, sans-serif';
   ctx.fillText(inr(d.amount),140,1030);
 
-  // Footer
   ctx.fillStyle='#334155';
   ctx.font='500 23px Rubik, sans-serif';
   ctx.fillText('Misbahul Huda Students’ Association, Ma’din DN Campus',105,1140);
@@ -280,34 +270,193 @@ async function renderReceiptImage(d){
   ctx.font='600 22px Rubik, sans-serif';
   ctx.fillText('Giving that never stops smiling — @DNCAMPUS',105,1232);
 
-  const blob=await new Promise(res=>canvas.toBlob(res,'image/png'));
-  const file=new File([blob],`${d.receiptNo}.png`,{type:'image/png'});
   const dataUrl=canvas.toDataURL('image/png');
+  let file=null;
+  try{
+    const parts=dataUrl.split(',');
+    const mime=parts[0].match(/:(.*?);/)[1];
+    const bstr=atob(parts[1]);
+    let n=bstr.length;
+    const u8=new Uint8Array(n);
+    while(n--) u8[n]=bstr.charCodeAt(n);
+    file=new File([u8],`${d.receiptNo}.png`,{type:mime});
+  }catch(e){file=null}
+
   return {file, dataUrl};
 }
 
-function triggerDownload(file){
-  if(!file) return;
-  const url=URL.createObjectURL(file);
-  const a=document.createElement('a');
-  a.href=url;
-  a.download=file.name||'jariyah-smile-receipt.png';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),3000);
+function triggerDownload(file, fallbackUrl){
+  if(file){
+    const url=URL.createObjectURL(file);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download=file.name||'jariyah-smile-receipt.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);
+  }else if(fallbackUrl && fallbackUrl.startsWith('data:image/')){
+    const a=document.createElement('a');
+    a.href=fallbackUrl;
+    a.download='jariyah-smile-receipt.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
 }
 
-// Populate country codes
+// Populate country codes safely
 const CODES=['+91','+971','+966','+974','+968','+973','+965','+1','+44'];
 document.querySelectorAll('.ccs').forEach(sel=>{
   CODES.forEach(c=>{
     const opt=document.createElement('option');
     opt.value=c;
     opt.textContent=c;
-    if(c==='+91') opt.selected=true;
     sel.appendChild(opt);
   });
+  sel.value='+91';
   sel.addEventListener('change',()=>{
     const wrap=sel.closest('.cc');
     if(wrap){
+      const lbl=wrap.querySelector('.ccv');
+      if(lbl) lbl.textContent=sel.value;
+    }
+  });
+});
+
+// Load saved collector
+try{
+  const raw=lsGet(K);
+  if(raw) collector=JSON.parse(raw);
+}catch(e){collector=null}
+
+if(collector && collector.name){
+  $('cn').value=collector.name||'';
+  $('cp').value=collector.place||'';
+  if(collector.wa) $('cw').value=collector.wa;
+  if(collector.batch) $('cb').value=collector.batch;
+}
+
+function updateChip(){
+  if(!collector) return;
+  $('chip').innerHTML=`Collector: <b>${collector.name}</b> (${collector.batch||''}) • <a id="editCol">Edit</a>`;
+  const ed=$('editCol');
+  if(ed) ed.onclick=()=>go('collector');
+}
+
+// Splash transition after 2 seconds
+setTimeout(()=>{
+  if(collector && collector.name){
+    updateChip();
+    go('donor');
+  }else{
+    go('collector');
+  }
+},2000);
+
+// Collector form
+$('cf').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('cn').value.trim();
+  const place=$('cp').value.trim();
+  const wa=$('cw').value.trim();
+  const batch=$('cb').value;
+  const cc=document.querySelector('#collector .ccs')?.value||'+91';
+
+  const badName=mark($('cn'),!name);
+  const badBatch=mark($('cb'),!batch);
+  if(badName || badBatch){
+    $('cm').textContent='Please enter collector name and batch.';
+    return;
+  }
+  $('cm').textContent='';
+  collector={name, place, wa, cc, batch};
+  lsSet(K,JSON.stringify(collector));
+  updateChip();
+  go('donor');
+});
+
+// Donor form
+$('df').addEventListener('submit',e=>{
+  e.preventDefault();
+  const donorName=$('dn').value.trim();
+  const place=$('dp').value.trim();
+  const amountRaw=digits($('da').value);
+  const waRaw=$('dw').value.trim();
+  const cc=document.querySelector('#donor .ccs')?.value||'+91';
+
+  const b1=mark($('dn'),!donorName);
+  const b2=mark($('dp'),!place);
+  const b3=mark($('da'),!amountRaw || Number(amountRaw)<=0);
+  const phone=waNum(waRaw,cc);
+  const b4=mark($('dw'),phone.length<10);
+
+  if(b1 || b2 || b3 || b4){
+    $('dm').textContent='Please fill donor name, place, valid amount and WhatsApp number.';
+    return;
+  }
+  $('dm').textContent='';
+
+  const receiptNo=nextReceiptNo();
+  const date=formatDateLabel();
+  const payload={
+    receiptNo,
+    date,
+    donorName,
+    place,
+    amount:Number(amountRaw),
+    phone,
+    collectorName:collector?.name||'DN Campus Collector',
+    collectorPlace:collector?.place||'',
+    batch:collector?.batch||'Batch'
+  };
+
+  rtext=buildWhatsAppMessage(payload);
+  lastUrl=buildWhatsAppUrl(phone, rtext);
+
+  const rendered=renderReceiptImage(payload);
+  rfile=rendered.file;
+  $('rimg').src=rendered.dataUrl;
+  $('rcno').textContent=`RECEIPT NO: ${receiptNo}`;
+  $('wa').href=lastUrl;
+  $('rm').textContent='Tap SHARE RECEIPT or OPEN WHATSAPP CHAT below.';
+  go('done');
+});
+
+// Share button with auto-download fallback
+$('sh').addEventListener('click',async ()=>{
+  if(rfile && navigator.canShare && navigator.canShare({files:[rfile]})){
+    try{
+      await navigator.share({
+        files:[rfile],
+        title:`Receipt ${rfile.name}`,
+        text:rtext
+      });
+      $('rm').textContent='Receipt shared!';
+      return;
+    }catch(err){
+      if(err && err.name==='AbortError') return;
+    }
+  }
+  triggerDownload(rfile, $('rimg').src);
+  $('rm').textContent='Receipt downloaded. Tap OPEN WHATSAPP CHAT to send message & attach image.';
+});
+
+// Manual download button
+$('sv').addEventListener('click',()=>{
+  triggerDownload(rfile, $('rimg').src);
+  $('rm').textContent='Receipt PNG downloaded to your device.';
+});
+
+// New donation
+$('again').addEventListener('click',()=>{
+  $('dn').value='';
+  $('dp').value='';
+  $('da').value='';
+  $('dw').value='';
+  $('dm').textContent='';
+  go('donor');
+});
+</script>
+</body>
+</html>
