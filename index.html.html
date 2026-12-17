@@ -173,7 +173,7 @@ async function drawReceipt(d){
   }else x.fillText(wd,859,833);
   return new Promise(res=>c.toBlob(b=>res({url:c.toDataURL('image/jpeg',0.92),file:new File([b],'receipt-'+d.no+'.jpg',{type:'image/jpeg'})}),'image/jpeg',0.92));
 }
-const SHEET_URL='';
+const https://script.google.com/macros/s/AKfycbwapeFLXGaQ9nfM66oxBSBHxRJftZjBxprhc_RfuiK8rzo1T5BOKH-yuzyuuogKeNrV/exec='';
 function logToSheet(d){
   const row={time:d.date,no:d.no,name:d.name,place:d.place,amount:d.amount,phone:'+'+d.phone,cname:collector.name,cplace:collector.place,cphone:'+'+(collector.cc||'91')+' '+collector.phone,batch:collector.batch};
   let q=[];try{q=JSON.parse(lsGet('jariyah.q')||'[]')}catch(e){}
