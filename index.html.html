@@ -104,7 +104,7 @@ input.err{border-color:#ef4444}
         <div class="row wbox"><div class="cc wbc"><span class="ccv">+91</span><select class="ccs" aria-label="Country code"></select></div><div><input id="dw" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="15" placeholder="9999 9999 99" autocomplete="off"></div></div></div>
     </div>
     <label>Campus details:</label>
-    <div class="info">Misbahul Huda Students’ Association, Ma’din DN Campus, Perumparamba, Malappuram<br>Ph: +91 6235 2855 74</div>
+    <div class="info">Misbahul Huda Students’ Association, Ma’din DN Campus, Perumparamba, Malappuram<br>Ph: +91 85908 81194</div>
     <div class="msg" id="dm"></div>
     <button class="btn" type="submit" style="margin-top:6px">Generate</button>
   </form>
@@ -179,7 +179,7 @@ async function drawReceipt(d){
   }else x.fillText(wd,859,833);
   return new Promise(res=>c.toBlob(b=>res({url:c.toDataURL('image/jpeg',0.92),file:new File([b],'receipt-'+d.no+'.jpg',{type:'image/jpeg'})}),'image/jpeg',0.92));
 }
-const SHEET_URL='https://script.google.com/macros/s/AKfycbzQpO-ELi6Lul2lQBf2jzNirGHjg3O5pmLAeYt5h33jtDS-KH0jqGkVPq0SaJPuRP7w/exec';
+const SHEET_URL='https://script.google.com/macros/s/AKfycbz5ZkBtdQeMwAmTRw5jaBKJi_0iXKT8slX2FGpsmPfD6t-0mj7aPghKUPOunDH0bsloOA/exec';
 function logToSheet(d){
   const row={time:d.date,no:d.no,name:d.name,place:d.place,amount:d.amount,phone:'+'+d.phone,cname:collector.name,cplace:collector.place,cphone:'+'+(collector.cc||'91')+' '+collector.phone,batch:collector.batch};
   let q=[];try{q=JSON.parse(lsGet('jariyah.q')||'[]')}catch(e){}
@@ -240,7 +240,7 @@ Collected by: ${collector.name} (${collector.place}, ${collector.batch})
 Collector WhatsApp: +${collector.cc||'91'} ${collector.phone}
 
 Misbahul Huda Students’ Association, Ma’din DN Campus, Perumparamba, Malappuram
-Ph: +91 6235 2855 74
+Ph: +91 85908 81194
 Giving that never stops smiling…`;
   lastUrl='https://wa.me/'+d.phone+'?text='+encodeURIComponent(text);
   logToSheet(d);$('wa').href=lastUrl;$('rimg').removeAttribute('src');$('rm').textContent='Preparing receipt…';go('done');
